@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Encuesta de Participación Ciudadana - FUNSASEN</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f3f4f6; }
+        .form-radio { cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const App = () => {
+            const [view, setView] = useState('survey');
+            const [responses, setResponses] = useState([]);
+            const [formData, setFormData] = useState({
+                condicion: '',
+                frecuencia: '',
+                calidad: '',
+                cantidad: '',
+                temperatura: '',
+                trato: '',
+                transparencia: '',
+                sugerencias: '',
+                limpieza: '',
+                proteccion: ''
+            });
+
+            useEffect(() => {
+                const saved = localStorage.getItem('funsasen_responses');
+                if (saved) setResponses(JSON.parse(saved));
+            }, []);
+
+            const handleChange = (e) => {
+                setFormData({ ...formData, [e.target.name]: e.target.value });
+            };
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                const newResponse = { ...formData, date: new Date().toLocaleString() };
+                const updatedResponses = [...responses, newResponse];
+                setResponses(updatedResponses);
+                localStorage.setItem('funsasen_responses', JSON.stringify(updatedResponses));
+                
+                alert('¡Encuesta enviada con éxito!');
+                setFormData({
+                    condicion: '', frecuencia: '', calidad: '', cantidad: '',
+                    temperatura: '', trato: '', transparencia: '', sugerencias: '',
+                    limpieza: '', proteccion: ''
+                });
+            };
+
+            const downloadCSV = () => {
+                if (responses.length === 0) return;
+                const headers = Object.keys(responses[0]).join(',');
+                const rows = responses.map(r => Object.values(r).map(v => `"${v}"`).join(','));
+                const csvContent = "data:text/csv;charset=utf-8," + [headers, ...rows].join('\n');
+                const encodedUri = encodeURI(csvContent);
+                const link = document.createElement("a");
+                link.setAttribute("href", encodedUri);
+                link.setAttribute("download", `resultados_funsasen_${new Date().toLocaleDateString()}.csv`);
+                document.body.appendChild(link);
+                link.click();
+            };
+
+            const Question = ({ title, name, options, icon }) => (
+                <div className="mb-8 p-4 bg-white rounded-lg border-l-4 border-orange-500 shadow-sm">
+                    <label className="block text-gray-700 font-bold mb-4">
+                        <i className={`${icon} mr-2 text-orange-600`}></i>
+                        {title}
+                    </label>
+                    <div className="space-y-3">
+                        {options.map((opt, i) => (
+                            <label key={i} className="flex items-center space-x-3 p-2 hover:bg-orange-50 rounded cursor-pointer transition-colors">
+                                <input
+                                    type="radio"
+                                    name={name}
+                                    value={opt}
+                                    checked={formData[name] === opt}
+                                    onChange={handleChange}
+                                    className="h-5 w-5 text-orange-600 focus:ring-orange-500"
+                                    required
+                                />
+                                <span className="text-gray-600">{opt}</span>
+                            </label>
+                        ))}
+                    </div>
+                </div>
+            );
+
+            return (
+                <div className="max-w-4xl mx-auto py-8 px-4">
+                    {/* Header */}
+                    <header className="text-center mb-10 bg-white p-6 rounded-xl shadow-md border-b-4 border-orange-600">
+                        <h1 className="text-2xl font-bold text-gray-800 uppercase leading-tight">
+                            Evaluación Ciudadana FUNSASEN
+                        </h1>
+                        <p className="text-sm text-gray-600 mt-2 font-semibold">
+                            Torre MPPEE - Nivel AP2 | Auditoría Interna
+                        </p>
+                        <div className="mt-4 flex justify-center space-x-4">
+                            <button 
+                                onClick={() => setView('survey')}
+                                className={`px-4 py-2 rounded-full font-bold ${view === 'survey' ? 'bg-orange-600 text-white' : 'bg-gray-200 text-gray-700'}`}
+                            >
+                                <i className="fas fa-poll mr-2"></i>Nueva Encuesta
+                            </button>
+                            <button 
+                                onClick={() => setView('results')}
+                                className={`px-4 py-2 rounded-full font-bold ${view === 'results' ? 'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700'}`}
+                            >
+                                <i className="fas fa-database mr-2"></i>Resultados ({responses.length})
+                            </button>
+                        </div>
+                    </header>
+
+                    {view === 'survey' ? (
+                        <form onSubmit={handleSubmit} className="space-y-6">
+                            <div className="bg-orange-50 p-6 rounded-lg mb-8 border border-orange-200 text-sm text-gray-700 italic">
+                                <p><strong>Objetivo:</strong> Evaluar la eficiencia, transparencia y calidad en la prestación del servicio alimentario para garantizar el uso transparente de los recursos públicos y promover la contraloría social.</p>
+                            </div>
+
+                            <Question 
+                                icon="fas fa-id-badge"
+                                title="Condición en la institución:"
+                                name="condicion"
+                                options={["Funcionario", "Obrero", "Visitante"]}
+                            />
+
+                            <Question 
+                                icon="fas fa-clock"
+                                title="¿Con qué regularidad y puntualidad recibe usted el beneficio del servicio alimentario?"
+                                name="frecuencia"
+                                options={["De forma continua y puntual", "Presenta retrasos ocasionales", "El servicio es irregular/discontinuo"]}
+                            />
+
+                            <Question 
+                                icon="fas fa-utensils"
+                                title="¿En qué condiciones de higiene, conservación y estado recibe los alimentos?"
+                                name="calidad"
+                                options={["Óptimas condiciones", "Aceptables", "Deficientes (fallas de higiene o frescura)"]}
+                            />
+
+                            <Question 
+                                icon="fas fa-balance-scale"
+                                title="¿Considera que la Cantidad de alimentos cubre sus requerimientos?"
+                                name="cantidad"
+                                options={["Excelente", "Aceptable", "Deficiente"]}
+                            />
+
+                            <Question 
+                                icon="fas fa-thermometer-half"
+                                title="¿Considera que la temperatura de los platos es la adecuada?"
+                                name="temperatura"
+                                options={["Excelente", "Aceptable", "Deficiente"]}
+                            />
+
+                            <Question 
+                                icon="fas fa-users-cog"
+                                title="¿Cómo evalúa el desempeño y amabilidad del personal de atención?"
+                                name="trato"
+                                options={["Excelente", "Satisfactorio", "Deficiente"]}
+                            />
+
+                            <Question 
+                                icon="fas fa-clipboard-check"
+                                title="¿Se llevan a cabo controles claros (listados) al momento de la entrega?"
+                                name="transparencia"
+                                options={["Sí, de forma organizada y transparente", "El control se aplica de manera parcial o informal", "No existen mecanismos claros de control"]}
+                            />
+
+                            <Question 
+                                icon="fas fa-comments"
+                                title="¿Siente que la institución toma en cuenta sus opiniones o sugerencias?"
+                                name="sugerencias"
+                                options={["Siempre", "A veces", "Nunca"]}
+                            />
+
+                            <Question 
+                                icon="fas fa-sparkles"
+                                title="Higiene de instalaciones y vajillas (comedor, mesas, utensilios):"
+                                name="limpieza"
+                                options={["Siempre", "A veces", "Nunca"]}
+                            />
+
+                            <Question 
+                                icon="fas fa-user-shield"
+                                title="¿El personal utiliza uniforme y equipo de protección (guantes, tapabocas)?"
+                                name="proteccion"
+                                options={["Siempre", "A veces", "Nunca"]}
+                            />
+
+                            <button type="submit" className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-4 rounded-xl shadow-lg transition-all transform hover:scale-[1.02]">
+                                <i className="fas fa-paper-plane mr-2"></i> ENVIAR EVALUACIÓN
+                            </button>
+                        </form>
+                    ) : (
+                        <div className="bg-white p-6 rounded-xl shadow-md overflow-x-auto">
+                            <div className="flex justify-between items-center mb-6">
+                                <h2 className="text-xl font-bold text-gray-800">Registros Guardados</h2>
+                                {responses.length > 0 && (
+                                    <button 
+                                        onClick={downloadCSV}
+                                        className="bg-blue-600 text-white px-4 py-2 rounded font-bold text-sm hover:bg-blue-700"
+                                    >
+                                        <i className="fas fa-file-csv mr-2"></i>Exportar Excel (CSV)
+                                    </button>
+                                )}
+                            </div>
+                            
+                            {responses.length === 0 ? (
+                                <p className="text-center text-gray-500 py-10">No hay registros aún.</p>
+                            ) : (
+                                <table className="min-w-full text-xs">
+                                    <thead>
+                                        <tr className="bg-gray-100 border-b">
+                                            <th className="p-2 text-left">Fecha</th>
+                                            <th className="p-2 text-left">Condición</th>
+                                            <th className="p-2 text-left">Calidad</th>
+                                            <th className="p-2 text-left">Controles</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {responses.map((r, i) => (
+                                            <tr key={i} className="border-b hover:bg-gray-50">
+                                                <td className="p-2">{r.date}</td>
+                                                <td className="p-2 font-bold">{r.condicion}</td>
+                                                <td className="p-2">{r.calidad}</td>
+                                                <td className="p-2 italic">{r.transparencia}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            )}
+                            <button 
+                                onClick={() => {
+                                    if(confirm('¿Seguro que desea borrar todos los registros?')) {
+                                        setResponses([]);
+                                        localStorage.removeItem('funsasen_responses');
+                                    }
+                                }}
+                                className="mt-8 text-red-600 text-sm font-bold hover:underline"
+                            >
+                                <i className="fas fa-trash mr-2"></i>Limpiar Base de Datos
+                            </button>
+                        </div>
+                    )}
+
+                    <footer className="mt-12 text-center text-gray-500 text-xs uppercase tracking-widest border-t pt-6">
+                        Contraloría Social | FUNSASEN | {new Date().getFullYear()}
+                    </footer>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
